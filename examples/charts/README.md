@@ -11,6 +11,8 @@ pnpm --filter charts dev
 
 ## Compare the slides
 
+[Choosing a chart in the Slidev examples guide](https://inalia.app/docs/slidev/examples#charts)
+
 - **Slide 2 — bar:** Accessibility leads Testing by just one vote. Compare the bar heights.
 - **Slide 3 — donut:** Accessibility received 9 of 20 votes. It leads, but does not have a majority.
 - **Slide 4 — multiple select:** 20 people made 35 selections. A bar for each workshop shows demand without implying the choices are mutually exclusive.

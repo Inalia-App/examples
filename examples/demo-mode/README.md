@@ -2,6 +2,8 @@
 
 Practice the audience flow without saving test votes. Demo mode is a setting on the talk, not a local slide setting. Use a separate rehearsal talk, not one with a live audience.
 
+[Demo mode in the Slidev examples guide](https://inalia.app/docs/slidev/examples#demo-mode)
+
 ## Prepare
 
 Create a talk in [Inalia](https://inalia.app) with a single-select poll: “Can you read this slide from your seat?” with choices “Yes” and “Not yet”. If it is not question 1, update `:questionId` in [slides.md](./slides.md).
