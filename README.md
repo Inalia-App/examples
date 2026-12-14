@@ -19,6 +19,7 @@ pnpm install
 - [Live reactions](./examples/live-reactions) — limit emoji reactions and hide them on selected slides (Pro).
 - [Feedback](./examples/feedback) — invite feedback with a full-screen QR code or a two-column closing slide.
 - [Demo mode](./examples/demo-mode) — rehearse a poll without saving practice votes and reset the talk afterward.
+- [Publishing](./examples/publishing) — replace a live poll with a snapshot and preview the public build.
 
 Run `pnpm lint` to check the workspace and `pnpm -r run build` to build all decks.
 
