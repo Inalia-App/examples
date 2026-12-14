@@ -1,9 +1,8 @@
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-const { values: { local, question, talk, action } } = parseArgs({
+const { values: { question, talk, action } } = parseArgs({
   options: {
-    local: { type: 'boolean' },
     question: { type: 'string' },
     talk: { type: 'string' },
     action: { type: 'string' },
@@ -15,10 +14,8 @@ function print(line) {
 }
 
 const token = process.env.INALIA_API_TOKEN
-const api = new URL(local
-  ? 'http://localhost:8000'
-  : process.env.INALIA_API_URL || 'https://api.inalia.app')
-const command = `pnpm --filter realtime-poll start${local ? ' --local' : ''}`
+const api = new URL(process.env.INALIA_API_URL || 'https://api.inalia.app')
+const command = 'pnpm --filter realtime-poll start'
 
 async function request(path, body) {
   const url = new URL(path, api)
