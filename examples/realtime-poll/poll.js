@@ -1,0 +1,195 @@
+import process from 'node:process'
+import { parseArgs } from 'node:util'
+
+const { values: { local, question } } = parseArgs({
+  options: {
+    local: { type: 'boolean' },
+    question: { type: 'string' },
+  },
+})
+
+function print(line) {
+  process.stdout.write(`${line}\n`)
+}
+
+const token = process.env.INALIA_API_TOKEN
+const api = local ? 'http://localhost:8000/v1' : 'https://api.inalia.app/v1'
+const app = local ? 'http://localhost:3000' : 'https://inalia.app'
+const ws = local ? 'ws://localhost:8080' : 'wss://ws.inalia.app'
+const key = local ? process.env.INALIA_REVERB_KEY : '9b9ehgq0ba2hjomeiuyu'
+
+async function request(path, body) {
+  const response = await fetch(api + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  })
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => null)
+    const retry = response.headers.get('retry-after')
+    const hint = retry
+      ? ` Retry in ${retry}s.`
+      : ''
+    throw new Error(`${path}: ${response.status} ${result?.error?.message ?? response.statusText}${hint}`)
+  }
+  return response.json()
+}
+
+async function createPoll() {
+  const now = new Date().toISOString()
+  const { data: talk } = await request('/talks', {
+    title: `Realtime workshop · ${now.slice(0, 16)} UTC`,
+    description: 'Choose the first topic for our accessibility workshop.',
+    scheduled_at: now,
+    color: '#7F0BEB',
+  })
+  print(`Created "${talk.title}" (talk ${talk.id})`)
+
+  const { data: poll } = await request(`/talks/${talk.id}/questions`, {
+    question: 'Which topic should we cover first?',
+    type: 'single_select',
+    options: {
+      label: 'Choose a topic',
+      placeholder: 'Select one',
+      selection_type: 'radio',
+      chart_type: 'bar',
+      choices: [
+        { text: 'Keyboard navigation', value: 'keyboard' },
+        { text: 'Color contrast', value: 'contrast' },
+      ],
+    },
+  })
+  print(`Open ${app}/app, choose this talk, then Run. Open the poll’s audience link to vote.`)
+  return poll
+}
+
+function watch(poll) {
+  if (poll.type !== 'single_select')
+    throw new Error('Choose a single-choice question.')
+
+  print(`Resume: pnpm --filter realtime-poll start${local ? ' --local' : ''} --question ${poll.id}`)
+  const seen = new Set()
+  let other = 0
+  const totals = new Map(poll.options.choices.map(({ value }) => [value, 0]))
+  function count({ id, value }) {
+    if (seen.has(id))
+      return false
+    seen.add(id)
+    if (totals.has(value))
+      totals.set(value, totals.get(value) + 1)
+    else
+      other++
+    return true
+  }
+  function display() {
+    const results = poll.options.choices.map(({ text, value }) => `${text}: ${totals.get(value)}`)
+    if (other)
+      results.push(`Other: ${other}`)
+    print(`Votes: ${seen.size} | ${results.join(' | ')}`)
+  }
+
+  const socket = new WebSocket(`${ws}/app/${encodeURIComponent(key)}?protocol=7&client=js&version=8.4.0`)
+  let channel
+  let renewal
+  let ready = false
+  let stopped = false
+  const handshake = setTimeout(() => stop(new Error('Subscription timed out.')), 30000)
+
+  function stop(error) {
+    if (stopped)
+      return
+    stopped = true
+    clearTimeout(handshake)
+    clearTimeout(renewal)
+    socket.close()
+    if (error) {
+      console.error(error.message)
+      process.exitCode = 1
+    }
+  }
+
+  async function authorize(socketId) {
+    const grant = await request('/broadcasting/auth', { socket_id: socketId, question_id: poll.id })
+    if (stopped)
+      return
+    if (!channel) {
+      channel = grant.channel
+      socket.send(JSON.stringify({
+        event: 'pusher:subscribe',
+        data: { channel, auth: grant.auth },
+      }))
+    }
+    const renewAfter = grant.expires_in - 60
+    renewal = setTimeout(() => authorize(socketId).catch(stop), renewAfter * 1000)
+  }
+
+  async function receive(message) {
+    const { event, data, channel: source } = JSON.parse(message.data)
+    const payload = typeof data === 'string'
+      ? JSON.parse(data)
+      : data
+    if (event === 'pusher:connection_established')
+      return authorize(payload.socket_id)
+    if (event === 'pusher:ping')
+      return socket.send(JSON.stringify({ event: 'pusher:pong', data: {} }))
+    if (event === 'pusher:error' || event === 'pusher:subscription_error')
+      throw new Error(payload.message ?? payload.error ?? event)
+    if (!channel || source !== channel)
+      return
+
+    if (event === 'answer.created' && payload.question_id === poll.id) {
+      const added = count(payload)
+      if (ready && added)
+        display()
+    }
+
+    if (event === 'pusher_internal:subscription_succeeded') {
+      clearTimeout(handshake)
+      let cursor
+      do {
+        const query = cursor
+          ? `?cursor=${encodeURIComponent(cursor)}`
+          : ''
+        const page = await request(`/questions/${poll.id}/results${query}`)
+        if (stopped)
+          return
+        page.data.forEach(count)
+        cursor = page.meta.next_cursor
+      } while (cursor)
+      ready = true
+      print(`Live: ${poll.question} (Ctrl+C to stop)`)
+      display()
+    }
+  }
+
+  socket.onmessage = message => receive(message).catch(stop)
+  socket.onerror = () => stop(new Error(`Cannot connect to ${ws}. Check Reverb and its public app key.`))
+  socket.onclose = () => stop(new Error('Disconnected. Run the resume command above to catch up.'))
+  process.once('SIGINT', () => stop())
+}
+
+async function main() {
+  if (!token)
+    throw new Error('Set INALIA_API_TOKEN to a Public API token.')
+  if (!key)
+    throw new Error('Set INALIA_REVERB_KEY to the local public Reverb app key.')
+  if (question !== undefined && !/^[1-9]\d{0,17}$/.test(question))
+    throw new Error('--question needs a question ID.')
+
+  const poll = question
+    ? (await request(`/questions/${question}`)).data
+    : await createPoll()
+  watch(poll)
+}
+
+main().catch((error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})
