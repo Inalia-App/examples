@@ -357,6 +357,8 @@ importers:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
 
+  examples/realtime-poll: {}
+
   examples/static:
     dependencies:
       '@slidev/cli':

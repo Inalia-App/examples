@@ -1,0 +1,8 @@
+{
+  "name": "realtime-poll",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node poll.js"
+  }
+}
