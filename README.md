@@ -18,6 +18,7 @@ pnpm install
 - [Audience Q&A](./examples/audience-questions) — collect questions, vote and highlight one on screen (Pro).
 - [Live reactions](./examples/live-reactions) — limit emoji reactions and hide them on selected slides (Pro).
 - [Feedback](./examples/feedback) — invite feedback with a full-screen QR code or a two-column closing slide.
+- [Demo mode](./examples/demo-mode) — rehearse a poll without saving practice votes and reset the talk afterward.
 
 Run `pnpm lint` to check the workspace and `pnpm -r run build` to build all decks.
 
