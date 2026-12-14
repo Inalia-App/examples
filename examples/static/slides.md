@@ -3,14 +3,27 @@ addons:
   - slidev-addon-inalia
 ---
 
-# Static Example
+# Workshop recap
 
-Your first question is on the next slide, without requesting any data from the Inalia API.
+Here’s what our audience shared during the workshop.
 
 ---
 
 <Inalia
-  question="my first question"
+  question="How often do you use Slidev?"
+  type="single_select"
+  chart="bar"
+  :data="[
+    { label: 'First time', count: 8, color: '#2563eb' },
+    { label: 'Sometimes', count: 5, color: '#9333ea' },
+    { label: 'Every week', count: 2, color: '#0d9488' },
+  ]"
+/>
+
+---
+
+<Inalia
+  question="What would you like to try next?"
   type="text"
-  :data="['c\'est une réponse ça', 'c\'est toujours aussi agréable']"
+  :data="['Run a live poll', 'Collect anonymous feedback', 'Share a recap with my team']"
 />
