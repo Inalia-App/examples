@@ -1,11 +1,16 @@
-# Basic Example
+# Live poll
 
-This is a simple example demonstrating how to use the [Inalia addon for Slidev](https://github.com/Inalia-App/slidev-addon-inalia) within a Slidev presentation.
+Create a talk with a poll in [Inalia](https://inalia.app). After running `pnpm install` at the repository root, run these commands from `examples/basic`:
 
-## Usage
+```sh
+pnpm connect
+pnpm dev
+```
 
-1. Create a new Talk in your Inalia account.
-2. [Configure the environment variables](https://docs.inalia.app/environment-variables) for your Talk as described in the Inalia documentation.
-3. Start the Slidev development server.
+`pnpm connect` runs `inalia talk select`. Sign in through your browser and choose the talk. The CLI writes the talk number to `.env`; OAuth credentials stay outside the deck. To switch talks, stop Slidev, reconnect and restart it.
 
-Enjoy your presentation! 🎊
+Open the localhost URL on the presenting machine. The second slide shows question **1**. For a different poll, use the number from its **Slidev** output in [`slides.md`](./slides.md).
+
+Choose **Run** in Inalia, scan the poll’s QR code on another device and submit an answer. The results should update on screen.
+
+Browser sign-in works only on the local development server. To share results afterward, use the [static example](../static). See [Inalia’s setup guide](https://inalia.app/docs/slidev/getting-started) for permissions and troubleshooting.

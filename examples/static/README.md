@@ -1,10 +1,9 @@
-# Static Example
+# Static results
 
-This is a simple example demonstrating the [static mode of Inalia](https://docs.inalia.app/static-mode) using the [Inalia addon for Slidev](https://github.com/Inalia-App/slidev-addon-inalia).
+After running `pnpm install` at the repository root, run `pnpm dev` from `examples/static`. No account or `.env` file is needed.
 
-## Usage
+[`slides.md`](./slides.md) contains a bar chart and text responses. Each `<Inalia>` component supplies its own `:data` and omits `questionId`, so it displays a snapshot instead of collecting responses.
 
-1. Start the Slidev development server.
-2. Open your browser and navigate to the presentation URL. Every data will be present and no requests will be made to inalia.app.
+To publish your own results, copy the **Slidev** output from a finished talk. Review any free-text answers for personal information, then run `pnpm build` and publish `dist/` without any live credentials.
 
-This mode is primarily useful to host presentations after they have been done.
+See [Publish slides with saved results](https://inalia.app/docs/slidev/publishing).

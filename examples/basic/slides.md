@@ -3,12 +3,10 @@ addons:
   - slidev-addon-inalia
 ---
 
-# Basic Example
+# Live poll
 
-Your first question is on the next slide.
+Scan the QR code on the next slide to answer the question.
 
 ---
 
-<Inalia
-  questionId="1"
-/>
+<Inalia :questionId="1" />
