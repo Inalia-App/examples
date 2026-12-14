@@ -1,2 +1,7 @@
 packages:
   - examples/*
+
+allowBuilds:
+  esbuild: true
+  maplibre-gl: false
+  vue-demi: false
