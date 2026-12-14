@@ -1,10 +1,12 @@
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-const { values: { local, question } } = parseArgs({
+const { values: { local, question, talk, action } } = parseArgs({
   options: {
     local: { type: 'boolean' },
     question: { type: 'string' },
+    talk: { type: 'string' },
+    action: { type: 'string' },
   },
 })
 
@@ -14,7 +16,7 @@ function print(line) {
 
 const token = process.env.INALIA_API_TOKEN
 const api = local ? 'http://localhost:8000/v1' : 'https://api.inalia.app/v1'
-const app = local ? 'http://localhost:3000' : 'https://inalia.app'
+const command = `pnpm --filter realtime-poll start${local ? ' --local' : ''}`
 const ws = local ? 'ws://localhost:8080' : 'wss://ws.inalia.app'
 const key = local ? process.env.INALIA_REVERB_KEY : '9b9ehgq0ba2hjomeiuyu'
 
@@ -42,17 +44,22 @@ async function request(path, body) {
   return response.json()
 }
 
+async function changeStatus(id, action) {
+  const { data } = await request(`/talks/${id}/${action}`, {})
+  print(`Talk ${id}: ${data.status}`)
+}
+
 async function createPoll() {
   const now = new Date().toISOString()
-  const { data: talk } = await request('/talks', {
+  const { data: created } = await request('/talks', {
     title: `Realtime workshop · ${now.slice(0, 16)} UTC`,
     description: 'Choose the first topic for our accessibility workshop.',
     scheduled_at: now,
     color: '#7F0BEB',
   })
-  print(`Created "${talk.title}" (talk ${talk.id})`)
+  print(`Created "${created.title}" (talk ${created.id})`)
 
-  const { data: poll } = await request(`/talks/${talk.id}/questions`, {
+  const { data: poll } = await request(`/talks/${created.id}/questions`, {
     question: 'Which topic should we cover first?',
     type: 'single_select',
     options: {
@@ -66,7 +73,6 @@ async function createPoll() {
       ],
     },
   })
-  print(`Open ${app}/app, choose this talk, then Run. Open the poll’s audience link to vote.`)
   return poll
 }
 
@@ -74,7 +80,9 @@ function watch(poll) {
   if (poll.type !== 'single_select')
     throw new Error('Choose a single-choice question.')
 
-  print(`Resume: pnpm --filter realtime-poll start${local ? ' --local' : ''} --question ${poll.id}`)
+  print(`Watch only: ${command} --question ${poll.id}`)
+  if (!question)
+    print(`Finish manually: ${command} --talk ${poll.talk_id} --action finish`)
   const seen = new Set()
   let other = 0
   const totals = new Map(poll.options.choices.map(({ value }) => [value, 0]))
@@ -98,17 +106,27 @@ function watch(poll) {
   const socket = new WebSocket(`${ws}/app/${encodeURIComponent(key)}?protocol=7&client=js&version=8.4.0`)
   let channel
   let renewal
+  let starting
   let ready = false
   let stopped = false
   const handshake = setTimeout(() => stop(new Error('Subscription timed out.')), 30000)
 
-  function stop(error) {
+  async function stop(error) {
     if (stopped)
       return
     stopped = true
     clearTimeout(handshake)
     clearTimeout(renewal)
     socket.close()
+    if (!error && starting) {
+      try {
+        await starting
+        await changeStatus(poll.talk_id, 'finish')
+      }
+      catch (failure) {
+        error = failure
+      }
+    }
     if (error) {
       console.error(error.message)
       process.exitCode = 1
@@ -163,21 +181,34 @@ function watch(poll) {
         page.data.forEach(count)
         cursor = page.meta.next_cursor
       } while (cursor)
+      if (!question) {
+        starting = changeStatus(poll.talk_id, 'run')
+        await starting
+        if (stopped)
+          return
+      }
       ready = true
-      print(`Live: ${poll.question} (Ctrl+C to stop)`)
+      print(`Vote: ${poll.answer_url}`)
+      const exit = question ? 'stop watching' : 'finish the talk'
+      print(`Live: ${poll.question} (Ctrl+C to ${exit})`)
       display()
     }
   }
 
   socket.onmessage = message => receive(message).catch(stop)
   socket.onerror = () => stop(new Error(`Cannot connect to ${ws}. Check Reverb and its public app key.`))
-  socket.onclose = () => stop(new Error('Disconnected. Run the resume command above to catch up.'))
+  socket.onclose = () => stop(new Error('Disconnected. Use the watch-only command above to catch up.'))
   process.once('SIGINT', () => stop())
 }
 
 async function main() {
   if (!token)
     throw new Error('Set INALIA_API_TOKEN to a Public API token.')
+  if (talk !== undefined || action !== undefined) {
+    if (question !== undefined || !/^[1-9]\d{0,17}$/.test(talk) || !['run', 'disable', 'finish'].includes(action))
+      throw new Error('Use --talk ID --action run|disable|finish without --question.')
+    return changeStatus(talk, action)
+  }
   if (!key)
     throw new Error('Set INALIA_REVERB_KEY to the local public Reverb app key.')
   if (question !== undefined && !/^[1-9]\d{0,17}$/.test(question))
