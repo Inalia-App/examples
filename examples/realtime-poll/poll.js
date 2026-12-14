@@ -15,13 +15,16 @@ function print(line) {
 }
 
 const token = process.env.INALIA_API_TOKEN
-const api = local ? 'http://localhost:8000/v1' : 'https://api.inalia.app/v1'
+const api = new URL(local
+  ? 'http://localhost:8000'
+  : process.env.INALIA_API_URL || 'https://api.inalia.app')
 const command = `pnpm --filter realtime-poll start${local ? ' --local' : ''}`
-const ws = local ? 'ws://localhost:8080' : 'wss://ws.inalia.app'
-const key = local ? process.env.INALIA_REVERB_KEY : '9b9ehgq0ba2hjomeiuyu'
 
 async function request(path, body) {
-  const response = await fetch(api + path, {
+  const url = new URL(path, api)
+  if (url.origin !== api.origin)
+    throw new Error('Refusing to send the API token to another origin.')
+  const response = await fetch(url, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -45,13 +48,13 @@ async function request(path, body) {
 }
 
 async function changeStatus(id, action) {
-  const { data } = await request(`/talks/${id}/${action}`, {})
+  const { data } = await request(`/v1/talks/${id}/${action}`, {})
   print(`Talk ${id}: ${data.status}`)
 }
 
 async function createPoll() {
   const now = new Date().toISOString()
-  const { data: created } = await request('/talks', {
+  const { data: created } = await request('/v1/talks', {
     title: `Realtime workshop · ${now.slice(0, 16)} UTC`,
     description: 'Choose the first topic for our accessibility workshop.',
     scheduled_at: now,
@@ -59,7 +62,7 @@ async function createPoll() {
   })
   print(`Created "${created.title}" (talk ${created.id})`)
 
-  const { data: poll } = await request(`/talks/${created.id}/questions`, {
+  const { data: poll } = await request(`/v1/talks/${created.id}/questions`, {
     question: 'Which topic should we cover first?',
     type: 'single_select',
     options: {
@@ -76,7 +79,7 @@ async function createPoll() {
   return poll
 }
 
-function watch(poll) {
+function watch(poll, realtime) {
   if (poll.type !== 'single_select')
     throw new Error('Choose a single-choice question.')
 
@@ -103,7 +106,7 @@ function watch(poll) {
     print(`Votes: ${seen.size} | ${results.join(' | ')}`)
   }
 
-  const socket = new WebSocket(`${ws}/app/${encodeURIComponent(key)}?protocol=7&client=js&version=8.4.0`)
+  const socket = new WebSocket(realtime.url)
   let channel
   let renewal
   let starting
@@ -134,7 +137,7 @@ function watch(poll) {
   }
 
   async function authorize(socketId) {
-    const grant = await request('/broadcasting/auth', { socket_id: socketId, question_id: poll.id })
+    const grant = await request(realtime.auth_endpoint, { socket_id: socketId, question_id: poll.id })
     if (stopped)
       return
     if (!channel) {
@@ -144,7 +147,7 @@ function watch(poll) {
         data: { channel, auth: grant.auth },
       }))
     }
-    const renewAfter = grant.expires_in - 60
+    const renewAfter = grant.expires_in * 0.8
     renewal = setTimeout(() => authorize(socketId).catch(stop), renewAfter * 1000)
   }
 
@@ -175,7 +178,7 @@ function watch(poll) {
         const query = cursor
           ? `?cursor=${encodeURIComponent(cursor)}`
           : ''
-        const page = await request(`/questions/${poll.id}/results${query}`)
+        const page = await request(`/v1/questions/${poll.id}/results${query}`)
         if (stopped)
           return
         page.data.forEach(count)
@@ -196,7 +199,7 @@ function watch(poll) {
   }
 
   socket.onmessage = message => receive(message).catch(stop)
-  socket.onerror = () => stop(new Error(`Cannot connect to ${ws}. Check Reverb and its public app key.`))
+  socket.onerror = () => stop(new Error('Cannot connect to the WebSocket returned by /v1/realtime.'))
   socket.onclose = () => stop(new Error('Disconnected. Use the watch-only command above to catch up.'))
   process.once('SIGINT', () => stop())
 }
@@ -209,15 +212,20 @@ async function main() {
       throw new Error('Use --talk ID --action run|disable|finish without --question.')
     return changeStatus(talk, action)
   }
-  if (!key)
-    throw new Error('Set INALIA_REVERB_KEY to the local public Reverb app key.')
   if (question !== undefined && !/^[1-9]\d{0,17}$/.test(question))
     throw new Error('--question needs a question ID.')
 
+  const { data: realtime } = await request('/v1/realtime')
+  if (realtime.protocol !== 'pusher' || !realtime.auth_endpoint?.startsWith('/') || new URL(realtime.auth_endpoint, api).origin !== api.origin)
+    throw new Error('Unsupported realtime configuration.')
+  const socketUrl = new URL(realtime.url)
+  if (socketUrl.protocol !== 'wss:' && !(socketUrl.protocol === 'ws:' && api.protocol === 'http:'))
+    throw new Error('Invalid or insecure WebSocket URL.')
+
   const poll = question
-    ? (await request(`/questions/${question}`)).data
+    ? (await request(`/v1/questions/${question}`)).data
     : await createPoll()
-  watch(poll)
+  watch(poll, realtime)
 }
 
 main().catch((error) => {

@@ -17,10 +17,9 @@ export INALIA_API_TOKEN
 
 Choose **one** command below. Each command creates a real talk and a single-choice poll, subscribes to answers, then opens participation. The script prints a voting link and the commands to watch or finish the talk later.
 
-**Local development:** Start Laravel, Reverb and the Inalia frontend on `localhost` ports `8000`, `8080` and `3000`. Set `INALIA_REVERB_KEY` to the frontend’s `NUXT_PUBLIC_REVERB_KEY` (the public key, **not** the server secret).
+**Local development:** Start Laravel, Reverb and the Inalia frontend. The `--local` flag selects `http://localhost:8000`. The script discovers the WebSocket URL and authorization endpoint from `GET /v1/realtime` before creating a talk.
 
 ```sh
-export INALIA_REVERB_KEY='your-local-public-key'
 pnpm --filter realtime-poll start --local
 ```
 
@@ -29,6 +28,8 @@ pnpm --filter realtime-poll start --local
 ```sh
 pnpm --filter realtime-poll start
 ```
+
+For another installation, set `INALIA_API_URL` to its trusted API origin (for example, `https://api.example.com`) and omit `--local`. The script sends your token to this origin.
 
 ## Send a vote
 
@@ -65,6 +66,6 @@ pnpm --filter realtime-poll start --local --question 456
 
 Omit `--local` for hosted Inalia. This mode only needs **Read** permission. It works with any single-choice question. **Ctrl+C** stops watching without finishing the talk.
 
-The script [subscribes](https://inalia.app/docs/public-api/realtime) before fetching all pages of [saved results](https://inalia.app/docs/public-api/results). It counts each answer ID once, even when the same vote arrives by both paths. It renews the subscription every four minutes. After a disconnect, use **Watch only** to recover missed votes. If you hit `429`, wait for the retry time printed by the script.
+The script [subscribes](https://inalia.app/docs/public-api/realtime) before fetching all pages of [saved results](https://inalia.app/docs/public-api/results). It counts each answer ID once, even when the same vote arrives by both paths. It renews the subscription before the authorization expires. After a disconnect, use **Watch only** to recover missed votes. If you hit `429`, wait for the retry time printed by the script.
 
 When you’re done, run `unset INALIA_API_TOKEN` in each terminal.
