@@ -14,6 +14,7 @@ pnpm install
 
 - [Full talk](./examples/full-talk) — lead a nine-slide session from audience sign-in through polls, Q&A and feedback.
 - [Charts](./examples/charts) — compare bar and donut charts with the same votes, then explore multiple selections.
+- [Custom rendering](./examples/custom-rendering) — use a Vue slot to show vote counts and percentages instead of the default chart.
 
 Run `pnpm lint` to check the workspace and `pnpm -r run build` to build all decks.
 
