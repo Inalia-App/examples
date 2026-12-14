@@ -16,6 +16,7 @@ pnpm install
 - [Charts](./examples/charts) — compare bar and donut charts with the same votes, then explore multiple selections.
 - [Custom rendering](./examples/custom-rendering) — use a Vue slot to show vote counts and percentages instead of the default chart.
 - [Audience Q&A](./examples/audience-questions) — collect questions, vote and highlight one on screen (Pro).
+- [Live reactions](./examples/live-reactions) — limit emoji reactions and hide them on selected slides (Pro).
 
 Run `pnpm lint` to check the workspace and `pnpm -r run build` to build all decks.
 
