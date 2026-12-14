@@ -9,6 +9,8 @@ pnpm install
 pnpm --filter publishing dev
 ```
 
+[Publishing in the Slidev examples guide](https://inalia.app/docs/slidev/examples#publishing)
+
 ## Convert a private deck
 
 1. Keep the talk running while collecting feedback. Choose **Finish** in Inalia when collection is complete.

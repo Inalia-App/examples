@@ -16,6 +16,8 @@ Sign in, select the running talk, open Slidev on localhost and scan slide 2 with
 
 ## Try the three states
 
+[Live reactions in the Slidev examples guide](https://inalia.app/docs/slidev/examples#live-reactions)
+
 | Slide | Setting in [slides.md](./slides.md) | What to check |
 | --- | --- | --- |
 | 3 | Root `inalia.emoji.limit: 6` | Send a reaction. Up to six are visible at once, each for three seconds. |

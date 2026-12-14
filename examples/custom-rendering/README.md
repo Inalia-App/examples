@@ -11,6 +11,8 @@ pnpm --filter custom-rendering dev
 
 ## How it works
 
+[Custom rendering in the Slidev examples guide](https://inalia.app/docs/slidev/examples#custom-rendering)
+
 [slides.md](./slides.md) passes `data` and `isStatic` from the slot to [VoteTally.vue](./components/VoteTally.vue). Slidev discovers the component in `components/` automatically.
 
 - Slide 2 shows the empty state instead of dividing by zero.

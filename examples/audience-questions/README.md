@@ -2,6 +2,8 @@
 
 Let the audience ask questions, vote and see which one you are answering. Unlike a poll, the presenter does not create any questions in advance.
 
+[Audience questions in the Slidev examples guide](https://inalia.app/docs/slidev/examples#audience-questions)
+
 ## Set up
 
 Create a talk in [Inalia](https://inalia.app) with **Audience Questions** enabled (Pro). Turn demo mode **off**: it prevents voting and highlighting. From the repository root with Node.js 24 and pnpm:

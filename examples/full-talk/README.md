@@ -2,6 +2,8 @@
 
 Present a nine-slide talk with a join screen, three live polls, a testing example, audience Q&A and feedback. Presenter notes in [slides.md](./slides.md) cue each interaction.
 
+[Full talk in the Slidev examples guide](https://inalia.app/docs/slidev/examples#full-talk)
+
 ## Prepare the talk
 
 Create a talk in [Inalia](https://inalia.app) and add these questions in order:

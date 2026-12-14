@@ -2,6 +2,8 @@
 
 Compare two ways to invite feedback: a full-screen QR code and a closing message with the same code alongside it. Both use the connected talk’s feedback link.
 
+[Feedback in the Slidev examples guide](https://inalia.app/docs/slidev/examples#feedback)
+
 ## Prepare
 
 In [Inalia](https://inalia.app), create a talk, enable **Feedback** and use the built-in form rather than an external redirect. Choose **Run** and make sure demo mode is off so submissions are saved.
