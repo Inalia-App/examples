@@ -10,7 +10,11 @@ pnpm install
 - [Static results](./examples/static): run `pnpm --filter static dev` to explore a bar chart and text responses without an account.
 - [Live poll](./examples/basic): create a talk with a poll, then run `pnpm --filter basic connect` and `pnpm --filter basic dev` to receive answers in real time.
 
-Run `pnpm lint` to check the workspace and `pnpm -r run build` to build both decks.
+## More examples
+
+- [Full talk](./examples/full-talk) — lead a nine-slide session from audience sign-in through polls, Q&A and feedback.
+
+Run `pnpm lint` to check the workspace and `pnpm -r run build` to build all decks.
 
 ## Contributing
 
