@@ -1,16 +1,19 @@
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
-  - '@slidev/addon-katex@53.4.0'
-  - '@slidev/addon-mermaid@53.4.0'
-  - '@slidev/addon-monaco@53.4.0'
-  - '@slidev/addon-plantuml@53.4.0'
-  - '@slidev/addon-pwa@53.4.0'
-  - '@slidev/addon-twoslash@53.4.0'
-  - '@slidev/cli@53.4.0'
-  - '@slidev/client@53.4.0'
-  - '@slidev/export@53.4.0'
-  - '@slidev/parser@53.4.0'
-  - '@slidev/types@53.4.0'
+  - '@slidev/addon-drawing@53.5.2'
+  - '@slidev/addon-katex@53.5.2'
+  - '@slidev/addon-mermaid@53.5.2'
+  - '@slidev/addon-monaco@53.5.2'
+  - '@slidev/addon-plantuml@53.5.2'
+  - '@slidev/addon-pwa@53.5.2'
+  - '@slidev/addon-recording@53.5.2'
+  - '@slidev/addon-twoslash@53.5.2'
+  - '@slidev/addon-vueuse-motion@53.5.2'
+  - '@slidev/cli@53.5.2'
+  - '@slidev/client@53.5.2'
+  - '@slidev/export@53.5.2'
+  - '@slidev/parser@53.5.2'
+  - '@slidev/types@53.5.2'
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
